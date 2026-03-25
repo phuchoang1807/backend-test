@@ -29,24 +29,29 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         User user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-        // Collect permissions from roles -> rolePermissions -> permission.name
-        java.util.Set<String> permissionCodes = new java.util.HashSet<>();
+        // Collect roles and permissions
+        java.util.Set<String> authoritiesCodes = new java.util.HashSet<>();
 
         if (user.getUserRoles() != null) {
             for (UserRole userRole : user.getUserRoles()) {
                 Role role = userRole.getRole();
-                if (role != null && role.getRolePermissions() != null) {
-                    for (RolePermission rp : role.getRolePermissions()) {
-                        Permission permission = rp.getPermission();
-                        if (permission != null && permission.getName() != null) {
-                            permissionCodes.add(permission.getName());
+                if (role != null) {
+                    // Add role with prefix
+                    authoritiesCodes.add("ROLE_" + role.getName());
+                    
+                    if (role.getRolePermissions() != null) {
+                        for (RolePermission rp : role.getRolePermissions()) {
+                            Permission permission = rp.getPermission();
+                            if (permission != null && permission.getName() != null) {
+                                authoritiesCodes.add(permission.getName());
+                            }
                         }
                     }
                 }
             }
         }
 
-        java.util.List<GrantedAuthority> authorities = permissionCodes.stream()
+        java.util.List<GrantedAuthority> authorities = authoritiesCodes.stream()
                 .map(SimpleGrantedAuthority::new)
                 .map(auth -> (GrantedAuthority) auth)
                 .toList();

@@ -18,7 +18,9 @@ import com.cmcu.itstudy.entity.UserRole;
 import com.cmcu.itstudy.mapper.UserMapper;
 import com.cmcu.itstudy.repository.PasswordResetTokenRepository;
 import com.cmcu.itstudy.repository.RefreshTokenRepository;
+import com.cmcu.itstudy.repository.RoleRepository;
 import com.cmcu.itstudy.repository.UserRepository;
+import com.cmcu.itstudy.repository.UserRoleRepository;
 import com.cmcu.itstudy.service.base.BaseAuthService;
 import com.cmcu.itstudy.service.contract.AuthService;
 import com.cmcu.itstudy.service.contract.JwtService;
@@ -37,12 +39,16 @@ import java.util.stream.Collectors;
 public class AuthServiceImpl extends BaseAuthService implements AuthService {
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final JwtService jwtService;
 
     public AuthServiceImpl(
             UserRepository userRepository,
+            RoleRepository roleRepository,
+            UserRoleRepository userRoleRepository,
             RefreshTokenRepository refreshTokenRepository,
             PasswordResetTokenRepository passwordResetTokenRepository,
             JwtService jwtService,
@@ -50,6 +56,8 @@ public class AuthServiceImpl extends BaseAuthService implements AuthService {
     ) {
         super(passwordEncoder);
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.userRoleRepository = userRoleRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.jwtService = jwtService;
@@ -75,6 +83,28 @@ public class AuthServiceImpl extends BaseAuthService implements AuthService {
                 .build();
 
         userRepository.save(user);
+
+        // Assign default GUEST role
+        Role guestRole = roleRepository.findByName("GUEST")
+                .orElseGet(() -> {
+                    Role newRole = Role.builder()
+                            .name("GUEST")
+                            .description("Default user role")
+                            .createdAt(now)
+                            .updatedAt(now)
+                            .build();
+                    return roleRepository.save(newRole);
+                });
+
+        UserRole userRole = UserRole.builder()
+                .userId(user.getId())
+                .roleId(guestRole.getId())
+                .user(user)
+                .role(guestRole)
+                .createdAt(now)
+                .build();
+        
+        userRoleRepository.save(userRole);
 
         return MessageResponseDto.builder()
                 .message("Registered successfully")

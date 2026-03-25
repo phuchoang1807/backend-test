@@ -64,6 +64,7 @@ public class SecurityConfig {
                                 "/api/categories",
                                 "/api/tags/popular"
                         ).permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
