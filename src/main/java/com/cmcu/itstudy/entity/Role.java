@@ -30,7 +30,7 @@ import java.util.UUID;
 public class Role {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.UUID) // Sử dụng GenerationType.UUID cho UUID Hibernate 6
     @Column(name = "id", columnDefinition = "uniqueidentifier")
     private UUID id;
 

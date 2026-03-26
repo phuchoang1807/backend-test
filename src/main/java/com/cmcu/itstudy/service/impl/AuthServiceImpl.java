@@ -82,9 +82,11 @@ public class AuthServiceImpl extends BaseAuthService implements AuthService {
                 .updatedAt(now)
                 .build();
 
-        userRepository.save(user);
+        // Sử dụng saveAndFlush để đảm bảo ID được tạo và lưu ngay lập tức vào cơ sở dữ liệu
+        // Điều này giúp tránh lỗi ID bị null khi gán cho bảng liên kết UserRole
+        user = userRepository.saveAndFlush(user);
 
-        // Assign default GUEST role
+        // Gán role GUEST mặc định
         Role guestRole = roleRepository.findByName("GUEST")
                 .orElseGet(() -> {
                     Role newRole = Role.builder()
@@ -93,18 +95,20 @@ public class AuthServiceImpl extends BaseAuthService implements AuthService {
                             .createdAt(now)
                             .updatedAt(now)
                             .build();
-                    return roleRepository.save(newRole);
+                    // Lưu role mới nếu chưa tồn tại
+                    return roleRepository.saveAndFlush(newRole);
                 });
 
+        // Tạo liên kết User - Role
         UserRole userRole = UserRole.builder()
-                .userId(user.getId())
+                .userId(user.getId()) // Đảm bảo user.getId() không bị null sau khi saveAndFlush
                 .roleId(guestRole.getId())
                 .user(user)
                 .role(guestRole)
                 .createdAt(now)
                 .build();
         
-        userRoleRepository.save(userRole);
+        userRoleRepository.saveAndFlush(userRole); // Lưu liên kết và flush để hoàn tất giao dịch ghi dữ liệu
 
         return MessageResponseDto.builder()
                 .message("Registered successfully")

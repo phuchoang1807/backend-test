@@ -30,7 +30,7 @@ import java.util.UUID;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.UUID) // Sử dụng GenerationType.UUID để đảm bảo ID được tạo đúng cho Hibernate 6
     @Column(name = "id", columnDefinition = "uniqueidentifier")
     private UUID id;
 
